@@ -1,0 +1,190 @@
+service: mangrovecoin-backend
+frameworkVersion: "3"
+
+provider:
+  name: aws
+  runtime: nodejs18.x
+  region: us-east-1
+  stage: ${opt:stage, 'dev'}
+
+  environment:
+    # Runtime flags (SAFE defaults)
+    SIMULATION_MODE: "true"
+    NETWORK: "baseSepolia"
+
+    # DynamoDB tables (derived, NOT from env)
+    USERS: Users-${self:provider.stage}
+    ACTIVITIES: Activities-${self:provider.stage}
+    MICRO: MicroCredits-${self:provider.stage}
+    TXS: Transactions-${self:provider.stage}
+    CARBON: CarbonCredits-${self:provider.stage}
+
+  httpApi:
+    cors:
+      allowedOrigins:
+        - "*"
+      allowedHeaders:
+        - Content-Type
+        - Authorization
+      allowedMethods:
+        - GET
+        - POST
+        - OPTIONS
+
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - dynamodb:GetItem
+            - dynamodb:PutItem
+            - dynamodb:UpdateItem
+            - dynamodb:Query
+            - dynamodb:Scan
+            - secretsmanager:GetSecretValue
+          Resource:
+            - arn:aws:dynamodb:${aws:region}:*:table/*
+            - arn:aws:dynamodb:${aws:region}:*:table/*/index/*
+            - arn:aws:secretsmanager:us-east-1:171846454080:secret:mangrovecoin/dev-*
+
+functions:
+  getRole:
+    handler: handler.getRole
+    events:
+      - httpApi:
+          path: /getRole
+          method: GET
+
+  getUser:
+    handler: handler.getUser
+    events:
+      - httpApi:
+          path: /user
+          method: GET
+
+  createActivity:
+    handler: handler.createActivity
+    events:
+      - httpApi:
+          path: /activities
+          method: POST
+
+  getActivitiesByWallet:
+    handler: handler.getActivitiesByWallet
+    events:
+      - httpApi:
+          path: /user/activities
+          method: GET
+
+  verifyActivity:
+    handler: handler.verifyActivity
+    events:
+      - httpApi:
+          path: /activities/{id}/verify
+          method: POST
+
+  approveActivity:
+    handler: handler.approveActivity
+    events:
+      - httpApi:
+          path: /activities/{id}/approve
+          method: POST
+
+  listPendingActivities:
+    handler: handler.listPendingActivities
+    events:
+      - httpApi:
+          path: /admin/activities/pending
+          method: GET
+
+  exchange:
+    handler: handler.exchange
+    events:
+      - httpApi:
+          path: /exchange
+          method: POST
+
+  getMicrocreditsByWallet:
+    handler: handler.getMicrocreditsByWallet
+    events:
+      - httpApi:
+          path: /microcredits
+          method: GET
+
+resources:
+  Resources:
+    UsersTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: Users-${self:provider.stage}
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: walletAddress
+            AttributeType: S
+        KeySchema:
+          - AttributeName: walletAddress
+            KeyType: HASH
+
+    ActivitiesTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: Activities-${self:provider.stage}
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: activityId
+            AttributeType: S
+          - AttributeName: wallet
+            AttributeType: S
+          - AttributeName: status
+            AttributeType: S
+          - AttributeName: createdAt
+            AttributeType: S
+        KeySchema:
+          - AttributeName: activityId
+            KeyType: HASH
+        GlobalSecondaryIndexes:
+          - IndexName: wallet-createdAt-index
+            KeySchema:
+              - AttributeName: wallet
+                KeyType: HASH
+              - AttributeName: createdAt
+                KeyType: RANGE
+            Projection:
+              ProjectionType: ALL
+          - IndexName: status-createdAt-index
+            KeySchema:
+              - AttributeName: status
+                KeyType: HASH
+              - AttributeName: createdAt
+                KeyType: RANGE
+            Projection:
+              ProjectionType: ALL
+
+    MicroCreditsTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: MicroCredits-${self:provider.stage}
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: microId
+            AttributeType: S
+          - AttributeName: owner
+            AttributeType: S
+          - AttributeName: createdAt
+            AttributeType: S
+        KeySchema:
+          - AttributeName: microId
+            KeyType: HASH
+        GlobalSecondaryIndexes:
+          - IndexName: owner-createdAt-index
+            KeySchema:
+              - AttributeName: owner
+                KeyType: HASH
+              - AttributeName: createdAt
+                KeyType: RANGE
+            Projection:
+              ProjectionType: ALL
+
+package:
+  patterns:
+    - abi/**/*.json

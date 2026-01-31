@@ -1,0 +1,6 @@
+node_modules/aws-sdk
+README.md
+.git
+.gitignore
+.env
+tests

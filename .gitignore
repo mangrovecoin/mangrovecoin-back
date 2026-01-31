@@ -1,0 +1,32 @@
+# Environment variables
+.env
+.env.*
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Serverless
+.serverless/
+.serverless_plugins/
+.serverlessignore.txt
+
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Docs / drafts
+*.docx
+*.pdf
+~$*
+
+# Logs
+logs/
+*.log

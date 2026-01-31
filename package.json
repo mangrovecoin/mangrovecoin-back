@@ -1,0 +1,15 @@
+{
+  "name": "mangrovecoin-backend",
+  "version": "1.0.0",
+  "main": "handler.js",
+  "license": "MIT",
+  "dependencies": {
+    "aws-sdk": "^2.1488.0",
+    "axios": "^1.6.8",
+    "ethers": "^6.16.0"
+  },
+  "devDependencies": {
+    "serverless": "^3.40.0",
+    "serverless-dotenv-plugin": "^6.0.0"
+  }
+}
